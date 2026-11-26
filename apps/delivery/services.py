@@ -13,6 +13,7 @@ def _require_responder(by, delivery):
         raise PermissionDenied("Only the assigned responder and authorized staff can update delivery.")
 
 
+
 @transaction.atomic
 def assign_pledge(request_id, *, by, donation_id):
     if not by.can_coordinate:
@@ -20,7 +21,7 @@ def assign_pledge(request_id, *, by, donation_id):
     relief_request = ReliefRequest.objects.select_for_update().get(pk=request_id)
     if relief_request.status != RequestStatus.VERIFIED:
         raise ValidationError("Only verified requests awaiting assignment can be assigned.")
-    donation = Donation.objects.select_for_update().select_related("donor__role").filter(pk=donation_id, request=relief_request).first()
+    donation = Donation.objects.select_for_update(of=("self",)).select_related("donor__role").filter(pk=donation_id, request=relief_request).first()
     if not donation or donation.status != Donation.Status.PLEDGED:
         raise ValidationError("Choose an available pledge for this request.")
     if not donation.donor.can_support:
